@@ -9,6 +9,8 @@ Each folder is laid out for review in this repository and for later submission u
 
 Both tutorials were last verified on 2026-11-27 at commit `752c5d4d7786767744440089a1e2224db7e9e145`, and the screenshots come from that run. The commit includes the GDS check repairs from the first rehearsal, the guest start and lease fixes and the GDS shutdown fix. Checkout commands and source links stay at that commit. Links to project documentation point to `f89c5c805072137cbb4501e6df660c7d96873fb4`, which changes only documentation after it. [Rehearsal](../zh/實作迭代紀錄.md#i-92--rehearse-both-qnx-codelabs-2026-11-26) · [Refresh](../zh/實作迭代紀錄.md#i-99--refresh-both-qnx-codelabs-2026-11-27) · [Documentation links](../zh/實作迭代紀錄.md#i-101--point-codelab-documentation-links-at-the-d95-revision-2026-11-28)
 
+Both tutorials were submitted on 2026-11-28 and await review: [Ref round trip #90](https://github.com/qnx/codelabs/pull/90) and [ADCS fault recovery #91](https://github.com/qnx/codelabs/pull/91). Each pull request adds only its own `markdown/<id>/` directory, and its files match this directory at `0b23ca71300f197ddbb70471926e0bc64d6cec49`. A change here after submission reaches `qnx/codelabs` only through a follow-up commit to the matching pull request. [Submission](../zh/實作迭代紀錄.md#i-102--submit-both-codelabs-to-qnxcodelabs-2026-11-28)
+
 ## Preview both drafts
 
 Build `claat` from the [QNX fork](https://github.com/qnx/tools/tree/e385f1d0eb8697b2e5ea626c877553864a11deb0/claat), then run this from the project root. The temporary QNX Codelabs checkout supplies the shared JavaScript and stylesheets for the preview.
