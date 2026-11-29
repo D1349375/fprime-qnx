@@ -11,7 +11,7 @@ recovery (FDIR), QNX reports the death to the ground station, QNX System Launch 
 Monitor (SLM) starts a replacement, and the flight software accepts advice only from
 the new session.
 
-[For judges](#for-judges) · [Demo](#see-it-work) · [QNX Evidence Index](docs/en/evidence-index.md) ·
+[For judges](#for-judges) · [Video](https://youtu.be/YfLmUvpuOGw) · [Demo](#see-it-work) · [QNX Evidence Index](docs/en/evidence-index.md) ·
 [Reproduce](docs/en/reproduce.md) · [Adopt](docs/en/adopt.md) · [Limitations](#limitations)
 
 ![Advisor failure and recovery: the advisor stops, QNX reports it, FDIR takes over, SLM replaces it, fresh advice is accepted](docs/img/recovery-sequence.svg)
@@ -49,8 +49,9 @@ accepted.*
 Run the [ADCS GDS check](docs/en/reproduce.md#adcs-ground-system), or follow the
 [ADCS fault recovery Codelab](https://github.com/qnx/codelabs/pull/91). GDS shows the
 command acknowledgment, `ProcessDied`, and `ControlSource` moving from ML to FDIR and
-back to ML with a new `AdvisorSession`. The submission video will be linked here
-after recording.
+back to ML with a new `AdvisorSession`. The [submission video](https://youtu.be/YfLmUvpuOGw)
+shows the Ref adoption at [0:22](https://youtu.be/YfLmUvpuOGw?t=22) and the ADCS
+recovery at [1:08](https://youtu.be/YfLmUvpuOGw?t=68).
 
 ## Why
 
