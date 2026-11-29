@@ -1,72 +1,74 @@
 
 # F Prime on QNX
 
-F Prime on QNX ports NASA/JPL's flight software framework to QNX 8.0 as a reusable
-platform library. Upstream Ref exchanges commands, events and telemetry with F Prime
-GDS. In a simulated attitude determination and control system (ADCS), native QNX IPC
-and supervised restart exercise fault detection, isolation and recovery (FDIR)
-and the return of a separate onboard machine learning advisor.
+F Prime is NASA/JPL's open-source flight software framework. This project ports it
+to QNX 8.0 as a reusable platform library: upstream Ref and a second existing
+F Prime deployment build and run on a QNX 8.0 guest with short patches. A reference
+attitude determination and control system (ADCS) then runs an untrusted machine
+learning advisor in its own QNX process. When the advisor dies, the flight software
+keeps producing estimates with its own rule-based fault detection, isolation and
+recovery (FDIR), QNX reports the death to the ground station, QNX System Launch and
+Monitor (SLM) starts a replacement, and the flight software accepts advice only from
+the new session.
 
 [For judges](#for-judges) · [Demo](#see-it-work) · [QNX Evidence Index](docs/en/evidence-index.md) ·
 [Reproduce](docs/en/reproduce.md) · [Adopt](docs/en/adopt.md) · [Limitations](#limitations)
 
-## At a glance
+![Advisor failure and recovery: the advisor stops, QNX reports it, FDIR takes over, SLM replaces it, fresh advice is accepted](docs/img/recovery-sequence.svg)
 
-| Item | Details |
+![F Prime GDS events from the ADCS on QNX: start-up, advisor process death, FDIR engaged and a new advisor session accepted](docs/img/adcs-recovery-events.png)
+
+*F Prime's ground data system (GDS) on the Linux host, connected to FlightSW on a
+QNX 8.0 x86-64 guest. The first two rows are from start-up. After the advisor is
+stopped, QNX process-death notification produces `ProcessDied`, FlightSW's freshness
+check engages FDIR (`RESULT_TIMEOUT`), and the replacement advisor's new session is
+accepted.*
+
+## Highlights
+
+| | What it shows | Check it |
+| --- | --- | --- |
+| **Existing F Prime deployments run on QNX** | Upstream Ref builds for QNX 8.0 and completes a GDS command, event and telemetry round trip. The MathComponent tutorial, a second existing deployment, needed a two-line patch and the pinned F Prime release, then passed its GDS command checks and unit tests on the QNX guest. | [Ref round trip](docs/en/results.md#ref-and-adcs-ground-system) · [Math check](docs/en/reproduce.md#mathcomponent-tutorial-adoption) · [Ref patch](adoption/ref-qnx.patch) · [Math patch](adoption/math-qnx.patch) |
+| **An untrusted advisor, isolated by QNX and checked by FlightSW** | The ML advisor runs in its own QNX process and exchanges data with the flight software (FlightSW) over native message passing through bounded queues, so the flight loop does not block on it. When the advisor stops, FlightSW's own freshness check hands control to FDIR without waiting for the death report, QNX process-death notification reaches the ground, SLM starts a replacement, and FlightSW accepts advice only from the new session. | [Recovery sequence](#see-it-work) · [FlightSW session handover](docs/en/results.md#frozen-candidate-restart-behavior) |
+| **A platform library, not a fork** | `FprimeQnx` adds a pulse-driven rate-group timer, a native message driver and a process monitor. A deployment registers it in `settings.ini` and swaps its timer instance. F Prime's OSAL suites report 261 passed, 0 failed and 1 skipped on the QNX target with a test portability patch. | [Adoption guide](docs/en/adopt.md) · [OSAL results](docs/en/results.md#osal-v1) |
+| **Contributed back** | Two QNX Codelabs are open pull requests to `qnx/codelabs`, the QNX open-source ecosystem. Portability findings are reported to `nasa/fprime`, where maintainers labeled both issues. A test-only fix waits for maintainer acceptance, as the upstream process requires. | [Codelab #90](https://github.com/qnx/codelabs/pull/90) · [Codelab #91](https://github.com/qnx/codelabs/pull/91) · [Upstream status](docs/en/upstream.md) |
+
+## For judges
+
+| Criterion | Claim and evidence |
 | --- | --- |
-| Category | Open-Source Contribution & Ports. [QNX Global Hackathon rules](https://qnx.devpost.com/rules) |
-| Upstream | Standalone port with [`nasa/fprime` v4.4.2](https://github.com/nasa/fprime/tree/f22ce8f2f2943e641d454e9daa7f129e6c878d32) as a submodule at `f22ce8f2f2943e641d454e9daa7f129e6c878d32`. |
-| Upstream contribution | Posted to `nasa/fprime`: [platform discussion #6436](https://github.com/nasa/fprime/discussions/6436) and [POSIX UART issue #6437](https://github.com/nasa/fprime/issues/6437) on 2026-11-24, and [OSAL unit-test issue #6438](https://github.com/nasa/fprime/issues/6438) on 2026-11-25. No upstream pull request yet. [Status](docs/en/upstream.md) |
-| QNX Codelabs | Two tutorials submitted to `qnx/codelabs` on 2026-11-28 and awaiting review: [Ref round trip #90](https://github.com/qnx/codelabs/pull/90) and [ADCS fault recovery #91](https://github.com/qnx/codelabs/pull/91). [Codelab sources](docs/codelab/README.md) |
-| QNX target | QNX SDP 8.0.6 and QNX 8.0.0 x86-64 on QEMU/KVM under Ubuntu 24.04 and WSL2. [Coverage](docs/en/evidence-index.md#target-and-host-coverage) |
-| Frozen target source | [`71fe650b3ba43e0afc77f15d8f6776c840cbffa9`](https://github.com/D1349375/fprime-qnx/commit/71fe650b3ba43e0afc77f15d8f6776c840cbffa9). [Evidence index](docs/en/evidence-index.md) |
-| Toolchain | `qcc` GCC 12.2.0, CMake and `fprime-util`. [Host setup](docs/en/host-setup.md) |
-| License | [Apache-2.0](LICENSE) |
-| CI | [![Host checks](https://github.com/D1349375/fprime-qnx/actions/workflows/host-checks.yml/badge.svg)](https://github.com/D1349375/fprime-qnx/actions/workflows/host-checks.yml) Host checks only. |
+| Technological Implementation | A QNX platform library for F Prime with a pulse-driven rate-group timer, a native message-passing driver and a process-death monitor, built with `qcc` and run on a QNX 8.0 guest. F Prime's OSAL suites pass on the target, and a fault case verifier checks each ADCS scenario. [QNX source and checks](#evidence-of-qnx-use) · [OSAL results](docs/en/results.md#osal-v1) · [Fault case verifier](FprimeQnxReference/test/int/check-m3.py) · [Host CI](docs/en/reproduce.md#sdk-free-host-checks) |
+| Design | One four-step adoption path for existing deployments, one script that builds from a fresh clone, boots a new QNX guest and checks Ref through GDS, the standard F Prime GDS as the operator interface for both Ref and the ADCS, and two Codelabs that walk a new user through it. [Adoption guide](docs/en/adopt.md) · [Clean rebuild](docs/en/reproduce.md#ref-and-gds-v2-and-v2b) · [ADCS ground system](docs/en/reproduce.md#adcs-ground-system) |
+| Potential Impact | QNX is absent from F Prime's supported and planned platforms, while NASA's cFS already has QNX build work in progress. `FprimeQnx` lets an existing F Prime deployment move to QNX with a short patch instead of a rewrite, and the ADCS reference shows the QNX features a flight team would build on: separate processes, native message passing, process-death notification and supervised restart. [Why](#why) · [Upstream status](docs/en/upstream.md) |
+| Innovation & AI Creativity | The learned advisor is treated as untrusted. QNX supplies the boundary (a separate process, native message passing, process-death notification and SLM restart) and FlightSW supplies the policy (rule-based FDIR, the RecoveryGate and a session check). In 10 of 10 recorded restart pairs, advice from the revoked session was rejected and the new session was adopted. The QNX build reproduces the model's reference outputs. [Restart behavior](docs/en/results.md#frozen-candidate-restart-behavior) · [Inference check](docs/en/results.md#trained-advisor-and-offline-replay) |
+| Best Use of QNX-specific Technologies | Native message passing (`name_attach`, `MsgSend`, `MsgReceive`, `MsgReply`), timer pulses, disconnect and unblock pulses with `TimerTimeout`, process-manager death notification, SLM supervision, `SCHED_FIFO`, shared memory and `tracelogger`. Each links to pinned source and the check that exercises it. [Evidence of QNX use](#evidence-of-qnx-use) · [QNX Evidence Index](docs/en/evidence-index.md#qnx-mechanisms) |
+| Best Codelab/Tutorial | [Run F Prime Ref on QNX 8.0](https://github.com/qnx/codelabs/pull/90) teaches building an existing F Prime deployment for a QNX 8.0 QEMU guest and checking it from GDS. [Observe ADCS fault recovery on QNX 8.0](https://github.com/qnx/codelabs/pull/91) teaches reading process death, FDIR handover and the new session in GDS. Both are open pull requests to `qnx/codelabs`. |
+
+## See it work
+
+Run the [ADCS GDS check](docs/en/reproduce.md#adcs-ground-system), or follow the
+[ADCS fault recovery Codelab](https://github.com/qnx/codelabs/pull/91). GDS shows the
+command acknowledgment, `ProcessDied`, and `ControlSource` moving from ML to FDIR and
+back to ML with a new `AdvisorSession`. The submission video will be linked here
+after recording.
 
 ## Why
 
 Flight software teams that already use F Prime need a starting point for bringing
-an existing deployment to a QNX target. NASA's separate cFS project has QNX
-multi-target build work in progress. QNX is absent from F Prime's published supported
-and planned platform lists. [NASA cFS QNX build work](https://github.com/nasa/cFS/pull/1114) ·
-[F Prime supported platforms](https://fprime.jpl.nasa.gov/latest/docs/user-manual/framework/supported-platforms/)
+an existing deployment to a QNX target. QNX is absent from F Prime's published
+supported and planned platform lists, and NASA's separate cFS project has QNX
+multi-target build work in progress. [F Prime supported platforms](https://fprime.jpl.nasa.gov/latest/docs/user-manual/framework/supported-platforms/) ·
+[NASA cFS QNX build work](https://github.com/nasa/cFS/pull/1114)
 
-FlightSW has to produce an estimate even when an advisor is busy or unavailable.
-The reference deployment uses QNX timer pulses for periodic work, native request/reply
-between the processes and SLM to supervise the advisor. A bounded handoff keeps
-IPC off the periodic flight path and FlightSW controls which advice it uses.
-[Architecture](docs/en/architecture.md) · [Evidence of QNX use](#evidence-of-qnx-use)
-
-## What's in the box
-
-| Part | What it provides |
-| --- | --- |
-| [FprimeQnx](FprimeQnx) | x86-64 toolchain, QNX platform selection, a pulse-driven rate-group timer, a native message driver and an advisor process monitor. |
-| [Ref adoption](adoption/ref-qnx.patch) | An upstream deployment example and a clean QNX build-and-GDS check. |
-| [ADCS reference](FprimeQnxReference) | Two F Prime processes, simulated coarse sun sensors, deterministic FDIR and RecoveryGate, and opt-in F Prime GDS. |
-| [ML inference](FprimeQnxReference/MlDeployment/Ffn.cpp) | An optional mlpack FFN with frozen weights and an offline replay path. |
-| [Evidence tools](docs/en/reproduce.md) | Target runners, case verifiers and an application-behavior summary for the restart experiment. |
+Onboard machine learning is attractive and hard to trust. The reference deployment
+treats the advisor as a component that may stall, crash or give wrong advice.
+QNX keeps it in a separate address space, reports its death and restarts it under
+SLM. FlightSW decides which advice to use and keeps a rule-based fallback.
+The advisor stands in for any component a flight team cannot fully trust. The
+project's point is the boundary and the recovery, not model accuracy.
+[Architecture](docs/en/architecture.md)
 
 ![F Prime on QNX runtime architecture](docs/img/architecture.svg)
-
-## For judges
-
-| Criterion | What to inspect |
-| --- | --- |
-| Technological implementation | The pinned [timer and IPC source](#evidence-of-qnx-use), [target OSAL results](docs/en/results.md#osal-v1), [fault case verifier](FprimeQnxReference/test/int/check-m3.py) and [host CI scope](docs/en/reproduce.md#sdk-free-host-checks). |
-| Design | A clean [Ref command round trip](docs/en/reproduce.md#ref-and-gds-v2-and-v2b), [ADCS ground commands and events](docs/en/reproduce.md#adcs-ground-system), and a [recomputable application-behavior report](docs/en/reproduce.md#m4-paired-repair-policy-check). |
-| Potential impact | Reuse the platform in an existing F Prime deployment through the [adoption guide](docs/en/adopt.md) and follow the [upstream status](docs/en/upstream.md) for portability work. |
-| Innovation & AI Creativity | A separate learned advisor tests the process and recovery boundary. The [inference check](docs/en/results.md#trained-advisor-and-offline-replay) confirms that the QNX build reproduces the model's reference outputs. The [restart harness](docs/en/reproduce.md#m4-paired-repair-policy-check) checks that FlightSW accepts only fresh advice from the replacement session. |
-| Best use of QNX-specific technologies | Trace the implementation and reproduction check for each [QNX mechanism](docs/en/evidence-index.md#qnx-mechanisms). |
-
-## See it work
-
-Run the [ADCS GDS check](docs/en/reproduce.md#adcs-ground-system) to see the command
-acknowledgment and the monitored advisor's `ProcessDied` event. FlightSW takes over
-with FDIR, SLM starts a replacement and FlightSW accepts its fresh session.
-`ControlSource` shows ML, FDIR and ML in that order. The submission video will be
-linked here after recording.
 
 ## Evidence of QNX use
 
@@ -80,19 +82,21 @@ linked here after recording.
 | FIFO scheduling | [Flight scheduling](https://github.com/D1349375/fprime-qnx/blob/71fe650b3ba43e0afc77f15d8f6776c840cbffa9/FprimeQnxReference/FlightDeployment/Main.cpp#L496-L514) | The ground harness checks the flight thread's scheduling policy. |
 | Shared memory and kernel instrumentation | [Crash marker](https://github.com/D1349375/fprime-qnx/blob/d96c9f5a3696e620c65c507f7552f2d9c007cb78/FprimeQnxReference/MlDeployment/Main.cpp#L154-L164) · [Local trace runner](https://github.com/D1349375/fprime-qnx/blob/d96c9f5a3696e620c65c507f7552f2d9c007cb78/FprimeQnxReference/test/int/run-m3-traced.sh#L8-L21) | The harness checks one-shot crash injection. The optional diagnostic runner captures local evidence. |
 
-The [QNX Evidence Index](docs/en/evidence-index.md) gives the target revisions,
-commands and acceptance checks for the GDS deployment and the separate trained-advisor exercise.
+Each link is pinned to the revision where that mechanism was last verified, so the
+SHAs differ between rows. The [QNX Evidence Index](docs/en/evidence-index.md) gives
+the target revisions, commands and acceptance checks for each item.
 
 ## Results
 
 | Check | Observed result |
 | --- | --- |
 | Ref and GDS | Clean cross-build and QNX boot, two NO-OP events and rate group 1 telemetry. [Ref results](docs/en/results.md#ref-and-adcs-ground-system) |
+| MathComponent tutorial | The GDS check passed all seven steps on the QNX guest, and the tutorial's own unit tests passed: MathSender 2 and MathReceiver 3, none failed. [Math results](docs/en/results.md#ref-and-adcs-ground-system) |
 | F Prime OSAL suites with the portability patch | 261 passed, 0 failed, 1 skipped across 18 suites: 258 passed and 1 skipped in the 17 upstream suites, plus three native CPU and memory checks. The guest lacks `/dev/full`. [Suite results](docs/en/results.md#osal-v1) |
 | ADCS GDS | The stopped advisor's `ProcessDied` reached GDS. FlightSW used FDIR, accepted a fresh session after SLM replacement and reconnected to GDS. [Ground results](docs/en/results.md#ref-and-adcs-ground-system) |
-| ADCS fault cases | Separate FlightSW and advisor processes used UDP and native IPC. The fault matrix exercised FDIR, Gate rejection, sensor isolation and a held IPC reply. [Fault results](docs/en/results.md#deterministic-adcs) |
-| Trained advisor and offline inference | The frozen candidate's cohort has a [restart behavior summary](docs/en/results.md#frozen-candidate-restart-behavior) for fresh-session adoption, replay and revoked-session rejection. In the separate OPS-SAT replay, the QNX build matched the reference scores within tolerance and produced the same labels. [Model results](docs/en/results.md#trained-advisor-and-offline-replay) |
-| Slow sensor drift | On every held-out drift seed, both detector arms isolated the drifting sensor and recovered. Committed estimates stayed within the angle limit. The conventional residual warned before the FFN. [Drift results](docs/en/results.md#slow-sensor-drift) |
+| ADCS fault cases | The fault matrix exercised FDIR takeover, rejection of invalid advice by the Gate, sensor isolation and a held IPC reply. [Fault results](docs/en/results.md#deterministic-adcs) |
+| Advisor restart behavior | In 10 of 10 recorded pairs the restarted advisor rejoined with a new session, its adopted result matched the held-out replay and advice from the revoked session was rejected. [Restart summary](docs/en/results.md#frozen-candidate-restart-behavior) |
+| Offline inference | In the OPS-SAT replay, the QNX build matched the reference scores within tolerance and produced the same labels. [Model results](docs/en/results.md#trained-advisor-and-offline-replay) |
 
 ## Adopt it
 
@@ -106,6 +110,9 @@ commands and acceptance checks for the GDS deployment and the separate trained-a
 
 Use Ubuntu 24.04, KVM and the libvirt guest network. Install QNX SDP 8.0.6
 and the F Prime tools as described in [Host setup](docs/en/host-setup.md).
+The target is a QNX 8.0.0 x86-64 guest on QEMU/KVM, built with QNX SDP 8.0.6 and
+`qcc` GCC 12.2.0. The frozen commit below covers Ref and the ADCS; the MathComponent
+adoption is on `main`.
 
 ```bash
 git clone --recurse-submodules https://github.com/D1349375/fprime-qnx.git
@@ -125,11 +132,24 @@ model preparation, replay and SDK-free host checks.
 Target evidence covers an x86-64 QNX guest under WSL2 and QEMU/KVM. Ref also
 cross-builds for QNX AArch64. The ADCS AArch64 build, AArch64 execution and
 physical QNX hardware remain unverified. The project's flight deadline checker occasionally
-recorded a missed cycle in the nested guest. The project publishes no evaluation of QNX timing. ADCS uses
-simulated sensors with a fixed bias and a slow drift on one sensor. In the bias
-exercise FDIR and the FFN first alerted in the same cycle. In the drift comparison
-the conventional residual warned first. Hosted CI runs on Linux.
+recorded a missed cycle in the nested guest. The project publishes no evaluation of QNX timing.
+ADCS uses simulated sensors with a fixed bias and a slow drift on one sensor.
+The project does not claim that the learned advisor improves attitude estimates:
+in the bias exercise FDIR and the FFN first alerted in the same cycle, and in the
+drift comparison the conventional residual warned first. Hosted CI runs on Linux.
 [Full limitations](docs/en/limitations.md)
+
+## At a glance
+
+| Item | Details |
+| --- | --- |
+| Category | Open-Source Contribution & Ports. [QNX Global Hackathon rules](https://qnx.devpost.com/rules) |
+| Upstream | Standalone port with [`nasa/fprime` v4.4.2](https://github.com/nasa/fprime/tree/f22ce8f2f2943e641d454e9daa7f129e6c878d32) as a submodule at `f22ce8f2f2943e641d454e9daa7f129e6c878d32`. |
+| QNX target | QNX SDP 8.0.6 and QNX 8.0.0 x86-64 on QEMU/KVM under Ubuntu 24.04 and WSL2. Ref also cross-builds for AArch64. [Coverage](docs/en/evidence-index.md#target-and-host-coverage) |
+| Frozen target source | [`71fe650b3ba43e0afc77f15d8f6776c840cbffa9`](https://github.com/D1349375/fprime-qnx/commit/71fe650b3ba43e0afc77f15d8f6776c840cbffa9). [Evidence index](docs/en/evidence-index.md) |
+| Toolchain | `qcc` GCC 12.2.0, CMake and `fprime-util`. [Host setup](docs/en/host-setup.md) |
+| License | [Apache-2.0](LICENSE) |
+| CI | [![Host checks](https://github.com/D1349375/fprime-qnx/actions/workflows/host-checks.yml/badge.svg)](https://github.com/D1349375/fprime-qnx/actions/workflows/host-checks.yml) Host checks only. |
 
 ## Project documents
 

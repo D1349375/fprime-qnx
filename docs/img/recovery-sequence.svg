@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="250" viewBox="0 0 960 250" role="img" aria-labelledby="title description">
+  <title id="title">Advisor failure and recovery on QNX</title>
+  <desc id="description">Five steps. The ML advisor, a separate process, stops. QNX process-death notification reaches FlightSW and GDS shows ProcessDied. Independently, FlightSW's freshness check hands control to FDIR. SLM starts a new ML advisor and FlightSW issues a new session. The Gate checks advice from the new session and control returns to ML.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#385773"/>
+    </marker>
+  </defs>
+  <rect width="960" height="250" rx="18" fill="#f7faff"/>
+  <g font-family="system-ui, sans-serif" fill="#172e46">
+    <text x="30" y="44" font-size="20" font-weight="700">When the advisor fails</text>
+    <text x="930" y="44" font-size="13" fill="#284662" text-anchor="end">GDS sees: ControlSource ML → FDIR → ML</text>
+
+    <g stroke-width="2">
+      <rect x="30" y="70" width="160" height="140" rx="12" fill="#fdecea" stroke="#b5544a"/>
+      <rect x="215" y="70" width="160" height="140" rx="12" fill="#fff" stroke="#5980aa"/>
+      <rect x="400" y="70" width="160" height="140" rx="12" fill="#fff" stroke="#5980aa"/>
+      <rect x="585" y="70" width="160" height="140" rx="12" fill="#fff" stroke="#5980aa"/>
+      <rect x="770" y="70" width="160" height="140" rx="12" fill="#e7f4ee" stroke="#3b8164"/>
+    </g>
+
+    <g font-size="13" font-weight="700" fill="#5980aa">
+      <text x="48" y="96">1</text><text x="233" y="96">2</text><text x="418" y="96">3</text><text x="603" y="96">4</text><text x="788" y="96">5</text>
+    </g>
+    <g font-size="16" font-weight="700">
+      <text x="110" y="122" text-anchor="middle">Advisor stops</text>
+      <text x="295" y="122" text-anchor="middle">QNX reports it</text>
+      <text x="480" y="122" text-anchor="middle">FDIR takes over</text>
+      <text x="665" y="122" text-anchor="middle">SLM replaces it</text>
+      <text x="850" y="122" text-anchor="middle">Fresh advice</text>
+    </g>
+    <g font-size="13" fill="#284662" text-anchor="middle">
+      <text x="110" y="150">The ML advisor runs</text>
+      <text x="110" y="168">in its own process.</text>
+      <text x="110" y="186">Flight loop won't block.</text>
+
+      <text x="295" y="150">Death pulse reaches</text>
+      <text x="295" y="168">FlightSW; GDS shows</text>
+      <text x="295" y="186">ProcessDied.</text>
+
+      <text x="480" y="150">Freshness check</text>
+      <text x="480" y="168">hands control to FDIR,</text>
+      <text x="480" y="186">independent of step 2.</text>
+
+      <text x="665" y="150">SLM starts a new</text>
+      <text x="665" y="168">ML advisor; FlightSW</text>
+      <text x="665" y="186">issues a new session.</text>
+
+      <text x="850" y="150">Gate checks advice</text>
+      <text x="850" y="168">from the new session;</text>
+      <text x="850" y="186">control returns to ML.</text>
+    </g>
+  </g>
+  <g stroke="#385773" stroke-width="2" fill="none" marker-end="url(#arrow)">
+    <path d="M 191 140 H 213"/>
+    <path d="M 376 140 H 398"/>
+    <path d="M 561 140 H 583"/>
+    <path d="M 746 140 H 768"/>
+  </g>
+</svg>
