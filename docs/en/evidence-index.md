@@ -3,7 +3,7 @@
 
 Each row names the source that supports the claim and the check a reviewer can run. Target runs use QNX SDP 8.0.6, `qcc` GCC 12.2.0, a QNX 8.0.0 x86-64 guest on QEMU/KVM, and Ubuntu 24.04 under WSL2. The port pins [F Prime v4.4.2](https://github.com/nasa/fprime/tree/f22ce8f2f2943e641d454e9daa7f129e6c878d32) and its [GoogleTest submodule](https://github.com/google/googletest/tree/58d77fa8070e8cec2dc1ed015d66b454c8d78850).
 
-The frozen [target source](https://github.com/D1349375/fprime-qnx/commit/71fe650b3ba43e0afc77f15d8f6776c840cbffa9) contains the target entry points below. It repeats the E5 acceptance set and adds the slow-drift comparison. Each historical check retains its own source revision. The submission tag and video links are pending.
+The frozen [target source](https://github.com/D1349375/fprime-qnx/commit/71fe650b3ba43e0afc77f15d8f6776c840cbffa9) contains the target entry points below. It repeats the E5 acceptance set and adds the slow-drift comparison. Each historical check retains its own source revision. The [submission video](https://youtu.be/YfLmUvpuOGw) shows the Ref adoption at [0:22](https://youtu.be/YfLmUvpuOGw?t=22) and the ADCS recovery at [1:08](https://youtu.be/YfLmUvpuOGw?t=68). The submission tag is pending.
 
 ## Target and host coverage
 
