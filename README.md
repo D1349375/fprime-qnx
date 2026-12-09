@@ -11,7 +11,7 @@ recovery (FDIR), QNX reports the death to the ground station, QNX System Launch 
 Monitor (SLM) starts a replacement, and the flight software accepts advice only from
 the new session.
 
-[For judges](#for-judges) · [Video](https://youtu.be/YfLmUvpuOGw) · [Demo](#see-it-work) · [QNX Evidence Index](docs/en/evidence-index.md) ·
+[For judges](#for-judges) · [Video](https://youtu.be/EXg_HU274aM) · [Demo](#see-it-work) · [QNX Evidence Index](docs/en/evidence-index.md) ·
 [Reproduce](docs/en/reproduce.md) · [Adopt](docs/en/adopt.md) · [Limitations](#limitations)
 
 ![Advisor failure and recovery: the advisor stops, QNX reports it, FDIR takes over, SLM replaces it, fresh advice is accepted](docs/img/recovery-sequence.svg)
@@ -41,7 +41,7 @@ accepted.*
 | Design | One four-step adoption path for existing deployments, one script that builds from a fresh clone, boots a new QNX guest and checks Ref through GDS, the standard F Prime GDS as the operator interface for both Ref and the ADCS, and two Codelabs that walk a new user through it. [Adoption guide](docs/en/adopt.md) · [Clean rebuild](docs/en/reproduce.md#ref-and-gds-v2-and-v2b) · [ADCS ground system](docs/en/reproduce.md#adcs-ground-system) |
 | Potential Impact | QNX is absent from F Prime's supported and planned platforms, while NASA's cFS already has QNX build work in progress. `FprimeQnx` lets an existing F Prime deployment move to QNX with a short patch instead of a rewrite, and the ADCS reference shows the QNX features a flight team would build on: separate processes, native message passing, process-death notification and supervised restart. [Why](#why) · [Upstream status](docs/en/upstream.md) |
 | Innovation & AI Creativity | The learned advisor is treated as untrusted. QNX supplies the boundary (a separate process, native message passing, process-death notification and SLM restart) and FlightSW supplies the policy (rule-based FDIR, the RecoveryGate and a session check). In 10 of 10 recorded restart pairs, advice from the revoked session was rejected and the new session was adopted. The QNX build reproduces the model's reference outputs. [Restart behavior](docs/en/results.md#frozen-candidate-restart-behavior) · [Inference check](docs/en/results.md#trained-advisor-and-offline-replay) |
-| Best Use of QNX-specific Technologies | Native message passing (`name_attach`, `MsgSend`, `MsgReceive`, `MsgReply`), timer pulses, disconnect and unblock pulses with `TimerTimeout`, process-manager death notification, SLM supervision, `SCHED_FIFO`, shared memory and `tracelogger`. Each links to pinned source and the check that exercises it. [Evidence of QNX use](#evidence-of-qnx-use) · [QNX Evidence Index](docs/en/evidence-index.md#qnx-mechanisms) |
+| Best Use of QNX-specific Technologies | Native message passing (`name_attach`, `MsgSend`, `MsgReceive`, `MsgReply`), timer pulses, disconnect and unblock pulses with `TimerTimeout`, process-manager death notification, SLM supervision, a read-only resource manager (`/dev/fprime/gate`), `SCHED_FIFO`, shared memory and `tracelogger`. Each links to pinned source and the check that exercises it. [Evidence of QNX use](#evidence-of-qnx-use) · [QNX Evidence Index](docs/en/evidence-index.md#qnx-mechanisms) |
 | Best Codelab/Tutorial | [Run F Prime Ref on QNX 8.0](https://github.com/qnx/codelabs/pull/90) teaches building an existing F Prime deployment for a QNX 8.0 QEMU guest and checking it from GDS. [Observe ADCS fault recovery on QNX 8.0](https://github.com/qnx/codelabs/pull/91) teaches reading process death, FDIR handover and the new session in GDS. Both are open pull requests to `qnx/codelabs`. |
 
 ## See it work
@@ -49,9 +49,10 @@ accepted.*
 Run the [ADCS GDS check](docs/en/reproduce.md#adcs-ground-system), or follow the
 [ADCS fault recovery Codelab](https://github.com/qnx/codelabs/pull/91). GDS shows the
 command acknowledgment, `ProcessDied`, and `ControlSource` moving from ML to FDIR and
-back to ML with a new `AdvisorSession`. The [submission video](https://youtu.be/YfLmUvpuOGw)
-shows the Ref adoption at [0:22](https://youtu.be/YfLmUvpuOGw?t=22) and the ADCS
-recovery at [1:08](https://youtu.be/YfLmUvpuOGw?t=68).
+back to ML with a new `AdvisorSession`. The [submission video](https://youtu.be/EXg_HU274aM)
+is recorded on the QNX guest. It shows the Ref adoption at [0:17](https://youtu.be/EXg_HU274aM?t=17),
+the ADCS recovery at [1:14](https://youtu.be/EXg_HU274aM?t=74) and the RecoveryGate
+with its read-only device at [1:50](https://youtu.be/EXg_HU274aM?t=110).
 
 ## Why
 
@@ -80,6 +81,7 @@ project's point is the boundary and the recovery, not model accuracy.
 | Disconnect and unblock pulses | [Driver pulse handling](https://github.com/D1349375/fprime-qnx/blob/84e722f0ed0f67eec93860204451d048032af11d/FprimeQnx/Drv/QnxMsgDriver/QnxMsgDriver.cpp#L49-L95) | The held-reply case ties the unblock pulse to the pending receive ID. |
 | Process isolation and SLM | [SLM template](https://github.com/D1349375/fprime-qnx/blob/84e722f0ed0f67eec93860204451d048032af11d/FprimeQnxReference/qnx/m3-slm.xml.in#L2-L22) | FlightSW uses FDIR before accepting a result from the replacement session. |
 | Process-manager death notification | [QnxProcessMonitor](https://github.com/D1349375/fprime-qnx/blob/71fe650b3ba43e0afc77f15d8f6776c840cbffa9/FprimeQnx/Svc/QnxProcessMonitor/QnxProcessMonitor.cpp#L32-L108) · [Event schema](https://github.com/D1349375/fprime-qnx/blob/71fe650b3ba43e0afc77f15d8f6776c840cbffa9/FprimeQnx/Svc/QnxProcessMonitor/QnxProcessMonitor.fpp#L9-L11) | GDS records one `ProcessDied` for the stopped advisor. |
+| Read-only resource manager | [GateStatus attach](https://github.com/D1349375/fprime-qnx/blob/8257f67bde07f6f20d87d352392e635d142741de/FprimeQnxReference/FlightDeployment/GateStatus.cpp#L42-L80) · [Read-only handlers](https://github.com/D1349375/fprime-qnx/blob/8257f67bde07f6f20d87d352392e635d142741de/FprimeQnxReference/FlightDeployment/GateStatus.cpp#L144-L173) | `gds-check.sh --gate-status` reads one Gate snapshot from `/dev/fprime/gate`, checks that a root write fails and that the path disappears at shutdown. |
 | FIFO scheduling | [Flight scheduling](https://github.com/D1349375/fprime-qnx/blob/71fe650b3ba43e0afc77f15d8f6776c840cbffa9/FprimeQnxReference/FlightDeployment/Main.cpp#L496-L514) | The ground harness checks the flight thread's scheduling policy. |
 | Shared memory and kernel instrumentation | [Crash marker](https://github.com/D1349375/fprime-qnx/blob/d96c9f5a3696e620c65c507f7552f2d9c007cb78/FprimeQnxReference/MlDeployment/Main.cpp#L154-L164) · [Local trace runner](https://github.com/D1349375/fprime-qnx/blob/d96c9f5a3696e620c65c507f7552f2d9c007cb78/FprimeQnxReference/test/int/run-m3-traced.sh#L8-L21) | The harness checks one-shot crash injection. The optional diagnostic runner captures local evidence. |
 
